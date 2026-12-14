@@ -1,6 +1,8 @@
 package in.strikes.RideSharing.ride;
 
 import in.strikes.RideSharing.customer.CustomerService;
+import in.strikes.RideSharing.common.api.ResourceNotFoundException;
+import in.strikes.RideSharing.common.api.OwnershipMismatchException;
 import in.strikes.RideSharing.ride.dto.RideRequest;
 import in.strikes.RideSharing.ride.dto.RideResponse;
 import java.util.UUID;
@@ -9,6 +11,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class RideService {
@@ -43,6 +46,18 @@ public class RideService {
             }
         }
         throw new IllegalStateException("Ride reference retry exhausted");
+    }
+
+    @Transactional
+    public RideResponse cancelRequested(UUID reference, long customerId) {
+        Ride ride = rides.findByReferenceForUpdate(reference)
+                .orElseThrow(() -> new ResourceNotFoundException("Ride not found"));
+        customers.findById(customerId);
+        if (!ride.getCustomer().getId().equals(customerId)) {
+            throw new OwnershipMismatchException("Customer does not own this ride");
+        }
+        ride.cancelRequested();
+        return RideResponse.from(ride);
     }
 
     private boolean referenceCollision(DataIntegrityViolationException ex) {

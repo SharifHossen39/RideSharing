@@ -2,7 +2,9 @@ package in.strikes.RideSharing.ride;
 
 import in.strikes.RideSharing.ride.dto.RideRequest;
 import in.strikes.RideSharing.ride.dto.RideResponse;
+import in.strikes.RideSharing.ride.dto.CancelRideRequest;
 import jakarta.validation.Valid;
+import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
@@ -15,4 +17,9 @@ public class RideController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public RideResponse request(@Valid @RequestBody RideRequest request) { return rides.request(request); }
+
+    @PostMapping("/{reference}/cancel")
+    public RideResponse cancel(@PathVariable UUID reference, @Valid @RequestBody CancelRideRequest request) {
+        return rides.cancelRequested(reference, request.customerId());
+    }
 }

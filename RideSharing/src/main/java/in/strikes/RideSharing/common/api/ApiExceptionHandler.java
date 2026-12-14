@@ -29,6 +29,16 @@ public class ApiExceptionHandler {
         return response(HttpStatus.NOT_FOUND, "NOT_FOUND", ex.getMessage());
     }
 
+    @ExceptionHandler(OwnershipMismatchException.class)
+    ResponseEntity<ErrorResponse> ownerMismatch(OwnershipMismatchException ex) {
+        return response(HttpStatus.FORBIDDEN, "OWNER_MISMATCH", ex.getMessage());
+    }
+
+    @ExceptionHandler(InvalidRideStateException.class)
+    ResponseEntity<ErrorResponse> invalidState(InvalidRideStateException ex) {
+        return response(HttpStatus.CONFLICT, "INVALID_STATE", ex.getMessage());
+    }
+
     @ExceptionHandler(DataIntegrityViolationException.class)
     ResponseEntity<ErrorResponse> integrity(DataIntegrityViolationException ex) {
         for (Throwable cause = ex; cause != null; cause = cause.getCause()) {
