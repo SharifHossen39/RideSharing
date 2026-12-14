@@ -54,14 +54,36 @@ public class RideService {
     }
 
     @Transactional
-    public RideResponse cancelRequested(UUID reference, long customerId) {
+    public RideResponse cancel(UUID reference, long customerId) {
         Ride ride = rides.findByReferenceForUpdate(reference)
                 .orElseThrow(() -> new ResourceNotFoundException("Ride not found"));
         customers.findById(customerId);
         if (!ride.getCustomer().getId().equals(customerId)) {
             throw new OwnershipMismatchException("Customer does not own this ride");
         }
-        ride.cancelRequested();
+        if (ride.getStatus() != RideStatus.REQUESTED && ride.getStatus() != RideStatus.ASSIGNED) {
+            throw new InvalidRideStateException("Ride cannot be cancelled in " + ride.getStatus() + " status");
+        }
+        if (ride.getStatus() == RideStatus.ASSIGNED) {
+            var driver = drivers.findByIdForUpdate(ride.getDriver().getId())
+                    .orElseThrow(() -> new IllegalStateException("Assigned driver not found"));
+            driver.markAvailable();
+        }
+        ride.cancel();
+        return RideResponse.from(ride);
+    }
+
+    @Transactional
+    public RideResponse complete(UUID reference) {
+        Ride ride = rides.findByReferenceForUpdate(reference)
+                .orElseThrow(() -> new ResourceNotFoundException("Ride not found"));
+        if (ride.getStatus() != RideStatus.ASSIGNED) {
+            throw new InvalidRideStateException("Ride cannot be completed in " + ride.getStatus() + " status");
+        }
+        var driver = drivers.findByIdForUpdate(ride.getDriver().getId())
+                .orElseThrow(() -> new IllegalStateException("Assigned driver not found"));
+        driver.markAvailable();
+        ride.complete();
         return RideResponse.from(ride);
     }
 

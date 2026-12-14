@@ -73,14 +73,10 @@ class RequestedCancellationIntegrationTest extends PostgresIntegrationTestBase {
         assertEquals("AVAILABLE", db.queryForObject("SELECT availability FROM drivers", String.class));
     }
 
-    @Test void completedAndAssignedRidesAreNotChangedInThisStory() throws Exception {
+    @Test void completedRidesCannotBeCancelled() throws Exception {
         long driver = db.queryForObject("SELECT id FROM drivers", Long.class);
         db.update("UPDATE drivers SET availability = 'BUSY' WHERE id = ?", driver);
-        db.update("UPDATE rides SET status = 'ASSIGNED', driver_id = ? WHERE reference = ?", driver, reference);
-        assertEquals(409, cancel(reference.toString(), "{\"customerId\":" + owner + "}").statusCode());
-        assertEquals("ASSIGNED", state());
-        assertEquals("BUSY", db.queryForObject("SELECT availability FROM drivers WHERE id = ?", String.class, driver));
-        db.update("UPDATE rides SET status = 'COMPLETED' WHERE reference = ?", reference);
+        db.update("UPDATE rides SET status = 'COMPLETED', driver_id = ? WHERE reference = ?", driver, reference);
         assertEquals(409, cancel(reference.toString(), "{\"customerId\":" + owner + "}").statusCode());
         assertEquals("COMPLETED", state());
     }

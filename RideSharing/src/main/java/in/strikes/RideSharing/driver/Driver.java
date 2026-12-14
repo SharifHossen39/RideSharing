@@ -37,4 +37,9 @@ public class Driver {
         if (availability != DriverAvailability.AVAILABLE) throw new IllegalStateException("Driver is not available");
         availability = DriverAvailability.BUSY;
     }
+
+    public void markAvailable() {
+        if (availability != DriverAvailability.BUSY) throw new IllegalStateException("Assigned driver is not busy");
+        availability = DriverAvailability.AVAILABLE;
+    }
 }

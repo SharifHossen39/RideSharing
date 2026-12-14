@@ -44,10 +44,17 @@ public class Ride {
         this.driver = java.util.Objects.requireNonNull(driver);
         status = RideStatus.ASSIGNED;
     }
-    public void cancelRequested() {
-        if (status != RideStatus.REQUESTED) {
+    public void cancel() {
+        if (status != RideStatus.REQUESTED && status != RideStatus.ASSIGNED) {
             throw new in.strikes.RideSharing.common.api.InvalidRideStateException("Ride cannot be cancelled in " + status + " status");
         }
         status = RideStatus.CANCELLED;
+    }
+
+    public void complete() {
+        if (status != RideStatus.ASSIGNED) {
+            throw new in.strikes.RideSharing.common.api.InvalidRideStateException("Ride cannot be completed in " + status + " status");
+        }
+        status = RideStatus.COMPLETED;
     }
 }
