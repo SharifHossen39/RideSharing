@@ -37,6 +37,11 @@ public class ApiExceptionHandler {
                     && "23505".equals(violation.getSQLState())) {
                 return response(HttpStatus.CONFLICT, "DUPLICATE_EMAIL", "Customer email already exists");
             }
+            if (cause instanceof org.hibernate.exception.ConstraintViolationException violation
+                    && "drivers_email_unique".equals(violation.getConstraintName())
+                    && "23505".equals(violation.getSQLState())) {
+                return response(HttpStatus.CONFLICT, "DUPLICATE_EMAIL", "Driver email already exists");
+            }
         }
         return response(HttpStatus.INTERNAL_SERVER_ERROR, "INTERNAL_ERROR", "An unexpected error occurred");
     }
