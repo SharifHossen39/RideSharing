@@ -32,4 +32,9 @@ public class Driver {
     public String getVehicleDescription() { return vehicleDescription; }
     public String getVehicleRegistrationNumber() { return vehicleRegistrationNumber; }
     public DriverAvailability getAvailability() { return availability; }
+
+    public void markBusy() {
+        if (availability != DriverAvailability.AVAILABLE) throw new IllegalStateException("Driver is not available");
+        availability = DriverAvailability.BUSY;
+    }
 }

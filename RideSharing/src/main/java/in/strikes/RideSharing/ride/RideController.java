@@ -22,4 +22,7 @@ public class RideController {
     public RideResponse cancel(@PathVariable UUID reference, @Valid @RequestBody CancelRideRequest request) {
         return rides.cancelRequested(reference, request.customerId());
     }
+
+    @PostMapping("/{reference}/assign")
+    public RideResponse assign(@PathVariable UUID reference) { return rides.assign(reference); }
 }

@@ -3,6 +3,9 @@ package in.strikes.RideSharing.ride;
 import in.strikes.RideSharing.customer.CustomerService;
 import in.strikes.RideSharing.common.api.ResourceNotFoundException;
 import in.strikes.RideSharing.common.api.OwnershipMismatchException;
+import in.strikes.RideSharing.common.api.InvalidRideStateException;
+import in.strikes.RideSharing.common.api.NoAvailableDriverException;
+import in.strikes.RideSharing.driver.DriverRepository;
 import in.strikes.RideSharing.ride.dto.RideRequest;
 import in.strikes.RideSharing.ride.dto.RideResponse;
 import java.util.UUID;
@@ -20,14 +23,16 @@ public class RideService {
     private final CustomerService customers;
     private final FareCalculator fare;
     private final RideReferenceGenerator references;
+    private final DriverRepository drivers;
     private final TransactionTemplate transaction;
 
     public RideService(RideRepository rides, CustomerService customers, FareCalculator fare,
-                       RideReferenceGenerator references, PlatformTransactionManager manager) {
+                       RideReferenceGenerator references, DriverRepository drivers, PlatformTransactionManager manager) {
         this.rides = rides;
         this.customers = customers;
         this.fare = fare;
         this.references = references;
+        this.drivers = drivers;
         this.transaction = new TransactionTemplate(manager);
         this.transaction.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
     }
@@ -57,6 +62,19 @@ public class RideService {
             throw new OwnershipMismatchException("Customer does not own this ride");
         }
         ride.cancelRequested();
+        return RideResponse.from(ride);
+    }
+
+    @Transactional
+    public RideResponse assign(UUID reference) {
+        Ride ride = rides.findByReferenceForUpdate(reference)
+                .orElseThrow(() -> new ResourceNotFoundException("Ride not found"));
+        if (ride.getStatus() != RideStatus.REQUESTED) {
+            throw new InvalidRideStateException("Ride cannot be assigned in " + ride.getStatus() + " status");
+        }
+        var driver = drivers.findFirstAvailableForUpdate().orElseThrow(NoAvailableDriverException::new);
+        driver.markBusy();
+        ride.assign(driver);
         return RideResponse.from(ride);
     }
 

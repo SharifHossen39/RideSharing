@@ -37,6 +37,13 @@ public class Ride {
     public BigDecimal getDistanceKm() { return distanceKm; }
     public BigDecimal getEstimatedFare() { return estimatedFare; }
     public RideStatus getStatus() { return status; }
+    public void assign(Driver driver) {
+        if (status != RideStatus.REQUESTED) {
+            throw new in.strikes.RideSharing.common.api.InvalidRideStateException("Ride cannot be assigned in " + status + " status");
+        }
+        this.driver = java.util.Objects.requireNonNull(driver);
+        status = RideStatus.ASSIGNED;
+    }
     public void cancelRequested() {
         if (status != RideStatus.REQUESTED) {
             throw new in.strikes.RideSharing.common.api.InvalidRideStateException("Ride cannot be cancelled in " + status + " status");

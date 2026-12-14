@@ -1,6 +1,7 @@
 package in.strikes.RideSharing.common.api;
 
 import java.util.List;
+import java.sql.SQLException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -39,6 +40,11 @@ public class ApiExceptionHandler {
         return response(HttpStatus.CONFLICT, "INVALID_STATE", ex.getMessage());
     }
 
+    @ExceptionHandler(NoAvailableDriverException.class)
+    ResponseEntity<ErrorResponse> noDriver(NoAvailableDriverException ex) {
+        return response(HttpStatus.CONFLICT, "NO_AVAILABLE_DRIVER", ex.getMessage());
+    }
+
     @ExceptionHandler(DataIntegrityViolationException.class)
     ResponseEntity<ErrorResponse> integrity(DataIntegrityViolationException ex) {
         for (Throwable cause = ex; cause != null; cause = cause.getCause()) {
@@ -52,12 +58,22 @@ public class ApiExceptionHandler {
                     && "23505".equals(violation.getSQLState())) {
                 return response(HttpStatus.CONFLICT, "DUPLICATE_EMAIL", "Driver email already exists");
             }
+            if (cause instanceof org.hibernate.exception.ConstraintViolationException violation
+                    && "rides_one_assigned_driver_idx".equals(violation.getConstraintName())
+                    && "23505".equals(violation.getSQLState())) {
+                return response(HttpStatus.CONFLICT, "DRIVER_ALREADY_ASSIGNED", "Driver already has an active ride");
+            }
         }
         return response(HttpStatus.INTERNAL_SERVER_ERROR, "INTERNAL_ERROR", "An unexpected error occurred");
     }
 
     @ExceptionHandler(Exception.class)
     ResponseEntity<ErrorResponse> unexpected(Exception ex) {
+        for (Throwable cause = ex; cause != null; cause = cause.getCause()) {
+            if (cause instanceof SQLException sql && ("55P03".equals(sql.getSQLState()) || "40P01".equals(sql.getSQLState()))) {
+                return response(HttpStatus.SERVICE_UNAVAILABLE, "TEMPORARY_FAILURE", "Database is busy; please retry");
+            }
+        }
         return response(HttpStatus.INTERNAL_SERVER_ERROR, "INTERNAL_ERROR", "An unexpected error occurred");
     }
 
