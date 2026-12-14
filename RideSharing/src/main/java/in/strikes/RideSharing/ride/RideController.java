@@ -3,6 +3,7 @@ package in.strikes.RideSharing.ride;
 import in.strikes.RideSharing.ride.dto.RideRequest;
 import in.strikes.RideSharing.ride.dto.RideResponse;
 import in.strikes.RideSharing.ride.dto.CancelRideRequest;
+import in.strikes.RideSharing.ride.dto.RideSummaryResponse;
 import jakarta.validation.Valid;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
@@ -28,4 +29,7 @@ public class RideController {
 
     @PostMapping("/{reference}/complete")
     public RideResponse complete(@PathVariable UUID reference) { return rides.complete(reference); }
+
+    @GetMapping("/summary")
+    public RideSummaryResponse summary() { return rides.summary(); }
 }

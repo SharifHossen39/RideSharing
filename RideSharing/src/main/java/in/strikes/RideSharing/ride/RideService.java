@@ -8,6 +8,8 @@ import in.strikes.RideSharing.common.api.NoAvailableDriverException;
 import in.strikes.RideSharing.driver.DriverRepository;
 import in.strikes.RideSharing.ride.dto.RideRequest;
 import in.strikes.RideSharing.ride.dto.RideResponse;
+import in.strikes.RideSharing.ride.dto.RideSummaryResponse;
+import java.util.List;
 import java.util.UUID;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
@@ -24,15 +26,17 @@ public class RideService {
     private final FareCalculator fare;
     private final RideReferenceGenerator references;
     private final DriverRepository drivers;
+    private final RideSummaryRepository summary;
     private final TransactionTemplate transaction;
 
     public RideService(RideRepository rides, CustomerService customers, FareCalculator fare,
-                       RideReferenceGenerator references, DriverRepository drivers, PlatformTransactionManager manager) {
+                       RideReferenceGenerator references, DriverRepository drivers, RideSummaryRepository summary, PlatformTransactionManager manager) {
         this.rides = rides;
         this.customers = customers;
         this.fare = fare;
         this.references = references;
         this.drivers = drivers;
+        this.summary = summary;
         this.transaction = new TransactionTemplate(manager);
         this.transaction.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
     }
@@ -99,6 +103,16 @@ public class RideService {
         ride.assign(driver);
         return RideResponse.from(ride);
     }
+
+    @Transactional(readOnly = true)
+    public List<RideResponse> history(long customerId) {
+        if (customerId <= 0) throw new IllegalArgumentException("Customer ID must be positive");
+        customers.findById(customerId);
+        return rides.findHistory(customerId).stream().map(RideResponse::from).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public RideSummaryResponse summary() { return summary.summarize(); }
 
     private boolean referenceCollision(DataIntegrityViolationException ex) {
         for (Throwable cause = ex; cause != null; cause = cause.getCause()) {
